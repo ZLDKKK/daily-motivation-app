@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Daily Motivation — Full</title>
+  <style>
+    :root{
+      --bg-color: #f2f2f2;
+      --quote-bg: rgba(255,255,255,0.95);
+      --btn-bg: #000;
+      --btn-color: #fff;
+      --quote-font-size: 18px;
+      --card-width: 340px;
+    }
+
+    html,body{
+      height:100%;
+      margin:0;
+      font-family:Inter, Arial, sans-serif;
+      background: var(--bg-color);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .wrap{
+      width:100%;
+      max-width:900px;
+      padding:24px;
+      box-sizing:border-box;
+      display:grid;
+      grid-template-columns: 1fr 320px;
+      gap:18px;
+      align-items:start;
+    }
+
+    /* left: app UI */
+    .app {
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      align-items:center;
+    }
+
+    header {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      width:100%;
+    }
+
+    header h1 { margin:0; font-size:20px;}
+    .controls {
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+
+    /* Quote card */
+    #quote-card {
+      width: var(--card-width);
+      max-width:calc(100% - 40px);
+      background: var(--quote-bg);
+      padding:22px;
+      border-radius:14px;
+      box-shadow:0 6px 24px rgba(0,0,0,0.12);
+      text-align:center;
+      min-height:120px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+      overflow:hidden;
+    }
+
+    #quote {
+      font-size: var(--quote-font-size);
+      line-height:1.3;
+      transition: opacity 400ms ease, transform 400ms ease;
+      opacity:1;
+    }
+    #quote.fade-out { opacity:0; transform: translateY(6px); }
+    #author { margin-top:10px; font-size:13px; color:#444; opacity:0.8; }
+
+    .actions {
+      margin-top:12px;
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      justify-content:center;
+    }
+
+    button {
+      border: none;
+      padding:10px 14px;
+      border-radius:10px;
+      cursor:pointer;
+      background: var(--btn-bg);
+      color: var(--btn-color);
+      font-weight:600;
+      box-shadow:0 3px 12px rgba(0,0,0,0.12);
+    }
+
+    .secondary {
+      background:transparent;
+      border:1px solid rgba(0,0,0,0.08);
+      color:inherit;
+    }
+
+    /* right: customization panel */
+    .panel {
+      background: rgba(255,255,255,0.96);
+      padding:14px;
+      border-radius:12px;
+      box-shadow:0 6px 18px rgba(0,0,0,0.06);
+      min-height:320px;
+    }
+
+    .panel h3 { margin:6px 0 10px; font-size:15px; }
+    .row { display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+    label { font-size:13px; color:#222; }
+    input[type="color"], input[type="range"], input[type="text"], textarea, select {
+      padding:8px;
+      border-radius:8px;
+      border:1px solid #ddd;
+      font-size:14px;
+    }
+    textarea { width:100%; min-height:100px; resize:vertical; }
+
+    .favorites {
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-top:10px;
+    }
+    .fav-chip {
+      background:#f8f8f8;
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid #eee;
+      cursor:pointer;
+      font-size:13px;
+    }
+
+    footer { margin-top:16px; text-align:center; font-size:13px; color:#333; opacity:0.8; }
+
+    @media (max-width:880px){
+      .wrap { grid-template-columns: 1fr; padding:12px; }
+      #quote-card { width:100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrap" id="app-root">
+    <div class="app">
+
+      <header>
+        <h1>Daily Motivation</h1>
+        <div class="controls">
+          <div id="streak-display">🔥 Streak: <strong id="streak-count">0</strong></div>
+        </div>
+      </header>
+
+      <div id="quote-card">
+        <div>
+          <div id="quote">Tap "New Quote" to get inspired.</div>
+          <div id="author"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="new-quote-btn">New Quote</button>
+        <button id="fav-btn" class="secondary">☆ Favorite</button>
+        <button id="auto-toggle" class="secondary">Autoplay: Off</button>
+        <button id="play-sound" class="secondary">🔊 Sound</button>
+        <button id="notify-btn" class="secondary">Enable Notifications</button>
+      </div>
+
+      <footer>
+        Tip: you can edit quotes in the panel on the right. Favorites are saved locally.
+      </footer>
+    </div>
+
+    <aside class="panel">
+      <h3>Customize App</h3>
+
+      <div class="row">
+        <label style="min-width:90px">Background</label>
+        <input type="color" id="bg-color-picker" title="Pick background color" />
+        <button id="use-bg-image" class="secondary">Use Background Image</button>
+      </div>
+
+      <div class="row">
+        <label style="min-width:90px">Button Color</label>
+        <input type="color" id="btn-color-picker" />
+        <input id="btn-text-color" type="color" title="Button text color" />
+      </div>
+
+      <div class="row">
+        <label style="min-width:90px">Text Size</label>
+        <input id="text-size-range" type="range" min="14" max="40" value="18" />
+        <span id="text-size-value">18px</span>
+      </div>
+
+      <div class="row">
+        <label style="min-width:90px">Autoplay interval</label>
+        <select id="autoplay-interval">
+          <option value="3000">3s</option>
+          <option value="5000" selected>5s</option>
+          <option value="10000">10s</option>
+          <option value="30000">30s</option>
+        </select>
+      </div>
+
+      <h3>Quotes (one per line)</h3>
+      <textarea id="quotes-input"></textarea>
+      <div class="row">
+        <button id="save-quotes" class="secondary">Save Quotes</button>
+        <button id="reset-quotes" class="secondary">Reset Defaults</button>
+      </div>
+
+      <h3>Favorites</h3>
+      <div class="favorites" id="favorites-list"></div>
+
+      <div style="margin-top:12px;">
+        <button id="clear-storage" class="secondary">Clear All Local Data</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Hidden audio for button press -->
+  <audio id="click-audio" src="data:audio/mp3;base64,//uQZAAAAAAAAAAAAAAAAAAAA..."></audio>
+  <!-- The above src is a placeholder small beep. Replace with your own audio file URL if desired. -->
+
+<script>
+/* =========  APP CONFIG (edit these defaults) ========== */
+
+/* EXAMPLE QUOTES - edit or replace in the panel */
+const DEFAULT_QUOTES = [
+  "Believe in yourself.",
+  "Small steps every day.",
+  "You are stronger than you think.",
+  "Keep going — you're getting there.",
+  "Stay focused and never give up."
+];
+
+/* Default background image (optional). Replace with any URL or set to '' to disable. */
+const DEFAULT_BG_IMAGE = "https://i.imgur.com/8Km9tLL.jpg";
+
+/* ===================================================== */
+
+const state = {
+  quotes: [],
+  index: 0,
+  favorites: [],
+  autoplay: false,
+  autoplayTimer: null
+};
+
+const els = {
+  quote: document.getElementById('quote'),
+  author: document.getElementById('author'),
+  newBtn: document.getElementById('new-quote-btn'),
+  favBtn: document.getElementById('fav-btn'),
+  autoToggle: document.getElementById('auto-toggle'),
+  playSoundBtn: document.getElementById('play-sound'),
+  notifyBtn: document.getElementById('notify-btn'),
+  quotesInput: document.getElementById('quotes-input'),
+  saveQuotesBtn: document.getElementById('save-quotes'),
+  resetQuotesBtn: document.getElementById('reset-quotes'),
+  favoritesList: document.getElementById('favorites-list'),
+  bgColorPicker: document.getElementById('bg-color-picker'),
+  useBgImageBtn: document.getElementById('use-bg-image'),
+  btnColorPicker: document.getElementById('btn-color-picker'),
+  btnTextColor: document.getElementById('btn-text-color'),
+  textSizeRange: document.getElementById('text-size-range'),
+  textSizeValue: document.getElementById('text-size-value'),
+  autoplayInterval: document.getElementById('autoplay-interval'),
+  clearStorageBtn: document.getElementById('clear-storage'),
+  streakCountEl: document.getElementById('streak-count'),
+  clickAudio: document.getElementById('click-audio')
+};
+
+/* ---------- Local Storage keys ---------- */
+const LS_KEYS = {
+  QUOTES: 'dm_quotes_v1',
+  FAVS: 'dm_favs_v1',
+  BG_COLOR: 'dm_bg_color_v1',
+  BTN_COLOR: 'dm_btn_color_v1',
+  BTN_TEXT_COLOR: 'dm_btn_text_v1',
+  TEXT_SIZE: 'dm_text_size_v1',
+  AUTOPLAY: 'dm_autoplay_v1',
+  STREAK: 'dm_streak_v1',
+  LAST_OPEN: 'dm_last_open_v1'
+};
+
+/* ---------- Initialization ---------- */
+function init(){
+  // load quotes
+  const savedQuotes = localStorage.getItem(LS_KEYS.QUOTES);
+  state.quotes = savedQuotes ? JSON.parse(savedQuotes) : DEFAULT_QUOTES.slice();
+
+  // favorites
+  const savedFavs = localStorage.getItem(LS_KEYS.FAVS);
+  state.favorites = savedFavs ? JSON.parse(savedFavs) : [];
+
+  // colors & sizes
+  const bg = localStorage.getItem(LS_KEYS.BG_COLOR) || getComputedStyle(document.documentElement).getPropertyValue('--bg-color');
+  const btn = localStorage.getItem(LS_KEYS.BTN_COLOR) || getComputedStyle(document.documentElement).getPropertyValue('--btn-bg');
+  const btnText = localStorage.getItem(LS_KEYS.BTN_TEXT_COLOR) || getComputedStyle(document.documentElement).getPropertyValue('--btn-color');
+  const tsize = localStorage.getItem(LS_KEYS.TEXT_SIZE) || 18;
+
+  // apply UI
+  document.documentElement.style.setProperty('--bg-color', bg.trim());
+  document.documentElement.style.setProperty('--btn-bg', btn.trim());
+  document.documentElement.style.setProperty('--btn-color', btnText.trim());
+  document.documentElement.style.setProperty('--quote-font-size', tsize + 'px');
+
+  els.bgColorPicker.value = rgbToHex(getComputedStyle(document.documentElement).getPropertyValue('--bg-color').trim());
+  els.btnColorPicker.value = rgbToHex(getComputedStyle(document.documentElement).getPropertyValue('--btn-bg').trim());
+  els.btnTextColor.value = rgbToHex(getComputedStyle(document.documentElement).getPropertyValue('--btn-color').trim());
+  els.textSizeRange.value = parseInt(tsize,10);
+  els.textSizeValue.innerText = tsize + 'px';
+
+  // fill text area with quotes
+  els.quotesInput.value = state.quotes.join("\n");
+
+  // favorites list UI
+  renderFavorites();
+
+  // show a quote
+  showRandomQuote(true);
+
+  // streak handling
+  updateStreak();
+
+  // Attach listeners
+  addEventListeners();
+
+  // if autoplay saved: start
+  const savedAutoplay = localStorage.getItem(LS_KEYS.AUTOPLAY);
+  if(savedAutoplay === 'true'){
+    toggleAutoplay(true);
+  }
+}
+init();
+
+/* ---------- UI helpers ---------- */
+
+function showRandomQuote(noAnim){
+  if(state.quotes.length === 0) {
+    els.quote.innerText = "No quotes! Add some in the panel.";
+    return;
+  }
+  const idx = Math.floor(Math.random()*state.quotes.length);
+  state.index = idx;
+  setQuoteText(state.quotes[idx], noAnim);
+}
+
+function setQuoteText(text, noAnim){
+  // fade-out then set then fade-in
+  if(noAnim){
+    els.quote.classList.remove('fade-out');
+    els.quote.innerText = text;
+  } else {
+    els.quote.classList.add('fade-out');
+    setTimeout(()=> {
+      els.quote.innerText = text;
+      els.quote.classList.remove('fade-out');
+    }, 380);
+  }
+  // update favorite button state
+  const isFav = state.favorites.includes(text);
+  els.favBtn.innerText = isFav ? '★ Favorited' : '☆ Favorite';
+}
+
+function renderFavorites(){
+  els.favoritesList.innerHTML = '';
+  if(state.favorites.length === 0){
+    els.favoritesList.innerHTML = '<div style="opacity:0.7">No favorites yet</div>';
+    return;
+  }
+  state.favorites.forEach(q => {
+    const chip = document.createElement('div');
+    chip.className = 'fav-chip';
+    chip.textContent = q;
+    chip.onclick = ()=> { setQuoteText(q); };
+    els.favoritesList.appendChild(chip);
+  });
+}
+
+/* ---------- Events ---------- */
+
+function addEventListeners(){
+  els.newBtn.addEventListener('click', ()=> {
+    playClick();
+    showRandomQuote(false);
+  });
+
+  els.favBtn.addEventListener('click', ()=> {
+    const q = state.quotes[state.index];
+    if(!q) return;
+    const idx = state.favorites.indexOf(q);
+    if(idx === -1){
+      state.favorites.push(q);
+    } else {
+      state.favorites.splice(idx,1);
+    }
+    localStorage.setItem(LS_KEYS.FAVS, JSON.stringify(state.favorites));
+    renderFavorites();
+    setQuoteText(q, true);
+  });
+
+  els.autoToggle.addEventListener('click', ()=> {
+    toggleAutoplay();
+  });
+
+  els.playSoundBtn.addEventListener('click', ()=> {
+    playClick();
+  });
+
+  els.saveQuotesBtn.addEventListener('click', ()=> {
+    const raw = els.quotesInput.value.split('\n').map(s=>s.trim()).filter(Boolean);
+    state.quotes = raw;
+    localStorage.setItem(LS_KEYS.QUOTES, JSON.stringify(state.quotes));
+    alert('Quotes saved ('+state.quotes.length+')');
+    showRandomQuote(true);
+  });
+
+  els.resetQuotesBtn.addEventListener('click', ()=> {
+    if(confirm('Reset to default quotes?')){
+      state.quotes = DEFAULT_QUOTES.slice();
+      localStorage.removeItem(LS_KEYS.QUOTES);
+      els.quotesInput.value = state.quotes.join('\n');
+      showRandomQuote(true);
+    }
+  });
+
+  els.clearStorageBtn.addEventListener('click', ()=> {
+    if(confirm('Clear all local data (favorites, quotes, custom colors, streak)?')){
+      localStorage.clear();
+      location.reload();
+    }
+  });
+
+  els.bgColorPicker.addEventListener('input', (e)=> {
+    const v = e.target.value;
+    document.documentElement.style.setProperty('--bg-color', v);
+    localStorage.setItem(LS_KEYS.BG_COLOR, v);
+  });
+
+  els.useBgImageBtn.addEventListener('click', ()=> {
+    const use = confirm('Use default background image? (OK = yes, Cancel = remove image)');
+    if(use){
+      document.body.style.backgroundImage = `url("${DEFAULT_BG_IMAGE}")`;
+      document.body.style.backgroundSize = 'cover';
+      document.body.style.backgroundPosition = 'center';
+      localStorage.setItem(LS_KEYS.BG_COLOR, 'url('+DEFAULT_BG_IMAGE+')');
+    } else {
+      document.body.style.backgroundImage = '';
+      localStorage.removeItem(LS_KEYS.BG_COLOR);
+    }
+  });
+
+  els.btnColorPicker.addEventListener('input', (e)=> {
+    document.documentElement.style.setProperty('--btn-bg', e.target.value);
+    localStorage.setItem(LS_KEYS.BTN_COLOR, e.target.value);
+  });
+  els.btnTextColor.addEventListener('input', (e)=> {
+    document.documentElement.style.setProperty('--btn-color', e.target.value);
+    localStorage.setItem(LS_KEYS.BTN_TEXT_COLOR, e.target.value);
+  });
+
+  els.textSizeRange.addEventListener('input', (e)=> {
+    const v = e.target.value;
+    document.documentElement.style.setProperty('--quote-font-size', v+'px');
+    els.textSizeValue.innerText = v + 'px';
+    localStorage.setItem(LS_KEYS.TEXT_SIZE, v);
+  });
+
+  els.autoplayInterval.addEventListener('change', ()=> {
+    if(state.autoplay) {
+      // restart autoplay with new interval
+      toggleAutoplay(true);
+    }
+  });
+
+  // Notifications
+  els.notifyBtn.addEventListener('click', async ()=> {
+    await requestNotificationPermission();
+  });
+
+  // Track streak on visibility change (when user comes back to tab)
+  document.addEventListener('visibilitychange', () => {
+    if(!document.hidden) updateStreak();
+  });
+}
+
+/* ---------- Autoplay ---------- */
+function toggleAutoplay(forceOn){
+  const was = state.autoplay;
+  const interval = parseInt(els.autoplayInterval.value,10);
+  if(forceOn === true || (!was && forceOn !== false)){
+    // start
+    state.autoplay = true;
+    els.autoToggle.innerText = 'Autoplay: On';
+    localStorage.setItem(LS_KEYS.AUTOPLAY, 'true');
+    if(state.autoplayTimer) clearInterval(state.autoplayTimer);
+    state.autoplayTimer = setInterval(()=> {
+      showRandomQuote(false);
+    }, interval);
+  } else {
+    // stop
+    state.autoplay = false;
+    els.autoToggle.innerText = 'Autoplay: Off';
+    localStorage.setItem(LS_KEYS.AUTOPLAY, 'false');
+    if(state.autoplayTimer) clearInterval(state.autoplayTimer);
+    state.autoplayTimer = null;
+  }
+}
+
+/* ---------- Favorites ---------- */
+function playClick(){
+  try {
+    els.clickAudio.currentTime = 0;
+    els.clickAudio.play().catch(()=>{/*ignore*/});
+  } catch(e){}
+}
+
+/* ---------- Streak Logic ---------- */
+function updateStreak(){
+  const lastOpenRaw = localStorage.getItem(LS_KEYS.LAST_OPEN);
+  const today = new Date();
+  const todayKey = today.toISOString().split('T')[0]; // YYYY-MM-DD
+  let streakObj = localStorage.getItem(LS_KEYS.STREAK);
+  streakObj = streakObj ? JSON.parse(streakObj) : {count:0, lastDay: null};
+
+  if(streakObj.lastDay === todayKey){
+    // already opened today
+  } else {
+    // check yesterday
+    const yesterday = new Date(Date.now() - 86400000);
+    const yKey = yesterday.toISOString().split('T')[0];
+    if(streakObj.lastDay === yKey){
+      streakObj.count = (streakObj.count || 0) + 1;
+    } else {
+      streakObj.count = 1;
+    }
+    streakObj.lastDay = todayKey;
+    localStorage.setItem(LS_KEYS.STREAK, JSON.stringify(streakObj));
+  }
+  els.streakCountEl.innerText = (streakObj.count || 0);
+}
+
+/* ---------- Notifications (basic) ---------- */
+
+async function requestNotificationPermission(){
+  if(!("Notification" in window)){
+    alert('Notifications are not supported in this environment.');
+    return;
+  }
+
+  let permission = Notification.permission;
+  if(permission === 'default'){
+    permission = await Notification.requestPermission();
+  }
+
+  if(permission === 'granted'){
+    alert('Notifications enabled (local). We will schedule a reminder for tomorrow at 9:00 AM local time while this page is open.');
+    // show an immediate test notification
+    showNotification('Daily Motivation', { body: 'Notifications enabled — stay motivated!' });
+
+    // schedule a notification for tomorrow at 9:00 AM (works while page remains open)
+    scheduleTomorrowNotification(9,0,'Time for your daily motivation!');
+  } else {
+    alert('Notifications denied. You can enable them in your browser / device settings.');
+  }
+}
+
+function showNotification(title, options){
+  try {
+    // If ServiceWorkerRegistration is available you could show via SW; here we use the Window Notification API
+    new Notification(title, options);
+  } catch(e){
+    console.warn('Notification failed', e);
+  }
+}
+
+/* Schedule a notification for next occurrence of given hour:minute.
+   NOTE: This scheduling only works while the page/tab stays open. For real push,
+   host the app and use Web Push + service worker + server (see notes below). */
+function scheduleTomorrowNotification(hour, minute, message){
+  // clear previous timeout if any
+  if(window._dmNotifTimeout) clearTimeout(window._dmNotifTimeout);
+
+  const now = new Date();
+  let next = new Date(now);
+  next.setHours(hour, minute, 0, 0);
+  if(next <= now) next = new Date(next.getTime() + 24*3600*1000); // tomorrow
+  const ms = next.getTime() - now.getTime();
+
+  window._dmNotifTimeout = setTimeout(()=> {
+    showNotification('Daily Motivation', { body: message, icon: '' });
+    // reschedule for next day
+    scheduleTomorrowNotification(hour, minute, message);
+  }, ms);
+}
+
+/* ---------- Utilities ---------- */
+function rgbToHex(input){
+  // allow hex through
+  if(!input) return '#ffffff';
+  input = input.trim();
+  if(input.startsWith('#')) return input;
+  // rgb or rgba
+  const m = input.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if(m) {
+    const r = parseInt(m[1]).toString(16).padStart(2,'0');
+    const g = parseInt(m[2]).toString(16).padStart(2,'0');
+    const b = parseInt(m[3]).toString(16).padStart(2,'0');
+    return '#'+r+g+b;
+  }
+  return input;
+}
+
+/* ---------- Initialize a few final things ---------- */
+// Load favorites into UI
+renderFavorites();
+
+// If user reloads, make sure audio is usable on first gesture (common mobile restriction)
+document.body.addEventListener('click', function one() {
+  document.body.removeEventListener('click', one);
+}, { once:true });
+
+</script>
+</body>
+</html>
